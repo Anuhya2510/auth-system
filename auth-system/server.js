@@ -2,6 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
+const passport = require('./config/passport');
 
 const authRoutes = require('./routes/auth');
 const galleryRoutes = require('./routes/gallery');
@@ -14,6 +15,7 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
+app.use(passport.initialize());
 if (process.env.VERCEL) app.set('trust proxy', 1);
 
 const allowedOrigins = new Set([

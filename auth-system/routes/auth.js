@@ -1,5 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
+const passport = require('../config/passport');
 const User = require('../models/User');
 const PendingSignup = require('../models/PendingSignup');
 const { issueOtp, verifyOtp, invalidateOtp } = require('../utils/otp');
@@ -25,7 +26,48 @@ const {
 
 const router = express.Router();
 const SALT_ROUNDS = 12;
+// Start Google login
+router.get(
+  '/google',
+  passport.authenticate('google', {
+    scope: ['profile', 'email'],
+    session: false,
+  })
+);
 
+// Handle Google's response
+router.get(
+  '/google/callback',
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: `${process.env.APP_BASE_URL}/login.html?error=google_auth_failed`,
+  }),
+  (req, res, next) => {
+    try {
+      const appBaseUrl = process.env.APP_BASE_URL;
+
+      if (!appBaseUrl) {
+        throw new Error('APP_BASE_URL is not configured');
+      }
+
+      const token = signToken({
+        userId: req.user.id,
+        email: req.user.email,
+      });
+
+      res
+        .cookie('auth_token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+        })
+        .redirect(`${appBaseUrl}/dashboard.html`);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 // Generic messages — never reveal whether an email/username exists.
 const GENERIC_OTP_SENT = 'If the details are valid, a verification code has been sent.';
 const GENERIC_RESET_SENT =

@@ -110,6 +110,7 @@ async function initDb() {
       )
       .then(async () => {
         for (const [table, column, definition] of [
+          ['users','google_id', 'TEXT'],
           ['users', 'is_mobile_verified', 'INTEGER NOT NULL DEFAULT 0'],
           ['pending_signups', 'email_verified', 'INTEGER NOT NULL DEFAULT 0'],
           ['gallery_folders', 'is_favorite', 'INTEGER NOT NULL DEFAULT 0'],
@@ -120,6 +121,13 @@ async function initDb() {
             await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
           }
         }
+      })
+      .then(async () => {
+        await db.execute(`
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id
+          ON users(google_id)
+          WHERE google_id IS NOT NULL
+        `);
       })
       .catch((err) => {
         initialization = null;

@@ -3,6 +3,33 @@ const { db } = require('../config/db');
 const PUBLIC_FIELDS = 'id, username, email, mobile, is_email_verified, is_mobile_verified, created_at';
 
 const User = {
+  async findByGoogleId(googleId) {
+  const result = await db.execute({
+    sql: `SELECT ${PUBLIC_FIELDS} FROM users WHERE google_id = ?`,
+    args: [googleId],
+  });
+  return result.rows[0] || null;
+},
+
+async createGoogleUser({ username, email, googleId, passwordHash }) {
+  const result = await db.execute({
+    sql: `INSERT INTO users
+      (username, email, mobile, password_hash, google_id, is_email_verified)
+      VALUES (?, ?, '', ?, ?, 1)
+      RETURNING ${PUBLIC_FIELDS}`,
+    args: [username, email.toLowerCase(), passwordHash, googleId],
+  });
+  return result.rows[0];
+},
+
+async linkGoogleAccount(userId, googleId) {
+  await db.execute({
+    sql: `UPDATE users
+      SET google_id = ?, updated_at = datetime('now')
+      WHERE id = ?`,
+    args: [googleId, userId],
+  });
+},
   async create({ username, email, mobile = '', passwordHash }) {
     const result = await db.execute({
       sql: `INSERT INTO users (username, email, mobile, password_hash)
