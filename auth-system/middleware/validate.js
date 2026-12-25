@@ -48,6 +48,15 @@ const signupRules = [
   }),
 ];
 
+const googleSignupRules = [
+  body('username')
+    .trim()
+    .isLength({ min: 3, max: 30 })
+    .withMessage('Username must be 3-30 characters')
+    .matches(/^[a-zA-Z0-9_]+$/)
+    .withMessage('Username can only contain letters, numbers, and underscores'),
+];
+
 const signupEmailChangeRules = [
   body('currentEmail').trim().isEmail().withMessage('Enter a valid current email address').normalizeEmail(),
   body('newEmail').trim().isEmail().withMessage('Enter a valid new email address').normalizeEmail(),
@@ -63,10 +72,11 @@ const otpRules = [
   body('purpose').isIn(['signup', 'login']).withMessage('Invalid OTP purpose'),
 ];
 
-const otpVerifyRules = [
-  ...otpRules,
-  body('code').trim().isLength({ min: 6, max: 6 }).isNumeric().withMessage('Enter the 6-digit code'),
-];
+const otpCodeRule = () =>
+  body('code').trim().isLength({ min: 6, max: 6 }).isNumeric().withMessage('Enter the 6-digit code');
+
+const otpVerifyRules = [...otpRules, otpCodeRule()];
+const googleOtpVerifyRules = [otpCodeRule()];
 
 const forgotPasswordRules = [
   body('email').trim().isEmail().withMessage('Enter a valid email address').normalizeEmail(),
@@ -86,10 +96,12 @@ const resetPasswordRules = [
 module.exports = {
   handleValidation,
   signupRules,
+  googleSignupRules,
   signupEmailChangeRules,
   loginRules,
   otpRules,
   otpVerifyRules,
+  googleOtpVerifyRules,
   forgotPasswordRules,
   resetPasswordRules,
 };

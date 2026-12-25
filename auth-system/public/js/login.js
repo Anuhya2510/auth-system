@@ -1,6 +1,15 @@
 const loginForm = document.getElementById('loginForm');
 const loginMsg = document.getElementById('loginMsg');
 
+const googleError = new URLSearchParams(window.location.search).get('error');
+const googleErrorMessages = {
+  google_cancelled: 'Google sign-in was cancelled.',
+  google_auth_failed: 'Google sign-in could not be completed. Please try again.',
+};
+if (googleErrorMessages[googleError]) {
+  showMsg(loginMsg, googleErrorMessages[googleError], 'error');
+}
+
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const submitBtn = document.getElementById('loginSubmit');

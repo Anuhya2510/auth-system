@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1730">
+  <title>Verify Google sign-in | Rohith Solutions</title>
+  <link rel="stylesheet" href="/css/auth.css?v=5">
+</head>
+<body class="auth-page">
+  <main class="auth-layout auth-layout-signup">
+    <aside class="auth-brand-panel" aria-label="Rohith Solutions">
+      <a class="auth-brand" href="/" aria-label="Rohith Solutions home">
+        <span class="auth-brand-mark" aria-hidden="true">R</span>
+        <span>Rohith <strong>Solutions</strong></span>
+      </a>
+      <div class="auth-brand-copy">
+        <span class="auth-eyebrow">Secure sign-in</span>
+        <h2>One more check.<br><span>Then you’re in.</span></h2>
+        <p>Enter the verification code sent to your Google account email.</p>
+      </div>
+      <div class="auth-brand-orb auth-brand-orb-one" aria-hidden="true"></div>
+      <div class="auth-brand-orb auth-brand-orb-two" aria-hidden="true"></div>
+      <div class="auth-brand-footer">Your workspace, ready when you are</div>
+    </aside>
+
+    <section class="auth-content auth-content-signup" aria-labelledby="googleLoginHeading">
+      <div class="auth-form-wrap">
+        <a class="auth-mobile-brand" href="/">
+          <span class="auth-brand-mark" aria-hidden="true">R</span> Rohith Solutions
+        </a>
+
+        <div class="auth-heading">
+          <span class="auth-eyebrow">Verify Google sign-in</span>
+          <h1 id="googleLoginHeading">Check your inbox</h1>
+          <p>Enter the one-time code to finish signing in.</p>
+        </div>
+
+        <div class="msg" id="googleLoginContextMsg" role="status" aria-live="polite"></div>
+        <div class="auth-otp-email-row">
+          <span>Code sent to <strong id="googleLoginEmail"></strong></span>
+        </div>
+
+        <form id="googleLoginOtpForm" class="auth-form auth-otp-form hidden">
+          <div class="auth-field">
+            <label for="googleLoginCode">Email verification code</label>
+            <input type="text" id="googleLoginCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required>
+          </div>
+          <div class="auth-otp-row">
+            <span id="googleLoginTimer" aria-live="polite"></span>
+            <button type="button" class="auth-otp-action" id="googleLoginResend" disabled>Resend code</button>
+          </div>
+          <button type="submit" class="auth-submit" id="googleLoginSubmit">
+            <span class="button-spinner" aria-hidden="true"></span>
+            <span class="button-label">Verify and sign in</span>
+          </button>
+          <div class="msg" id="googleLoginMsg" role="status" aria-live="polite"></div>
+        </form>
+
+        <p class="auth-switch"><a href="/login.html">Back to login</a></p>
+      </div>
+    </section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/google-login-verify.js?v=1"></script>
+</body>
+</html>

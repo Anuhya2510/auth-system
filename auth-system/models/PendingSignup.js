@@ -3,22 +3,42 @@ const { db } = require('../config/db');
 const PENDING_SIGNUP_TTL_MINUTES = 30;
 
 const PendingSignup = {
-  async upsert({ username, email, mobile = '', passwordHash }) {
+  async upsert({
+    username,
+    email,
+    mobile = '',
+    passwordHash,
+    googleId = null,
+    profilePictureUrl = null,
+  }) {
     const expiresAt = new Date(
       Date.now() + PENDING_SIGNUP_TTL_MINUTES * 60 * 1000
     ).toISOString();
 
-    await db.execute({
-      sql: `INSERT INTO pending_signups (username, email, mobile, password_hash, email_verified, expires_at)
-       VALUES (?, ?, ?, ?, 0, ?)
+    const result = await db.execute({
+      sql: `INSERT INTO pending_signups
+        (username, email, mobile, password_hash, google_id, profile_picture_url, email_verified, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?)
        ON CONFLICT(email) DO UPDATE SET
          username = excluded.username,
          mobile = excluded.mobile,
          password_hash = excluded.password_hash,
+         google_id = excluded.google_id,
+         profile_picture_url = excluded.profile_picture_url,
          email_verified = 0,
-         expires_at = excluded.expires_at`,
-      args: [username, email.toLowerCase(), mobile || '', passwordHash, expiresAt],
+         expires_at = excluded.expires_at
+       WHERE pending_signups.google_id IS excluded.google_id`,
+      args: [
+        username,
+        email.toLowerCase(),
+        mobile || '',
+        passwordHash,
+        googleId,
+        profilePictureUrl,
+        expiresAt,
+      ],
     });
+    return result.rowsAffected > 0;
   },
 
   async findByEmail(email) {

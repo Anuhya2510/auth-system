@@ -277,6 +277,46 @@ button.link:disabled {
   font-size: 16px;
 }
 
+.dashboard-account {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 520px;
+  margin: 0 0 32px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #dce3dc;
+  border-radius: 10px;
+}
+
+.dashboard-account > img {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dashboard-account dl {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+}
+
+.dashboard-account dt {
+  color: #75877b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.dashboard-account dd {
+  margin: 3px 0 0;
+  color: #203b32;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .dashboard-photo {
   display: flex;
   align-items: center;
@@ -342,6 +382,17 @@ button.link:disabled {
   .dashboard-main {
     width: min(100% - 36px, 1120px);
     padding-top: 40px;
+  }
+
+  .dashboard-account {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .dashboard-account > img {
+    width: 58px;
+    height: 58px;
   }
 
   .dashboard-title {

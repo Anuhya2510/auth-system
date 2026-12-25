@@ -7,14 +7,18 @@ Node.js + Express backend, SQLite database, and plain HTML/CSS/JS frontend.
 
 - **Signup**: username, email OTP verification, strong password + confirmation,
   show/hide password, resend codes, and email editing during verification.
-- **Login**: email-or-username + password, forgot password link. OTP
-  verification is required when creating an account.
+- **Login**: email-or-username + password, forgot password link. Google
+  sign-ins require an email OTP before a session is created.
+- **Google signup**: new Google users choose a username and verify the
+  Google-verified email with an OTP before the account is created.
 - **Forgot password**: email → reset link → secure, expiring, single-use
   reset token → set new password + confirm.
 - **Security**: bcrypt password hashing (cost 12) and bcrypt-hashed OTPs,
   OTP expiry (5 min default) and max-attempt lockout, SHA-256-hashed
   single-use reset tokens (30 min expiry), per-route rate limiting,
-  server-side validation, JWT session in an httpOnly cookie, generic
+  server-side validation, verified Google OIDC tokens with state, nonce, and
+  PKCE, origin and Fetch Metadata checks for unsafe requests, JWT sessions in
+  httpOnly cookies, generic
   "if this account exists" responses so the API never reveals which
   emails/usernames are registered, secrets loaded only from `.env`.
 
@@ -36,14 +40,17 @@ Edit `.env`:
   persistent disk path.
 - `FILE_STORAGE_PATH` — private file-byte storage directory. Defaults to
   `data/gallery` locally; Render uses `/var/data/gallery` on its persistent disk.
-- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` — optional locally; required for
-  Vercel deployments. Without them, local development uses `data/auth.db`.
+- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` — optional when the backend uses
+  Turso instead of SQLite. The Vercel frontend proxies API requests to Render.
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and
   `TWILIO_VERIFY_SERVICE_SID` — credentials and Verify service from your
   Twilio console. Create a Verify service and enable SMS for the countries
   where your users' numbers are located.
 - `APP_BASE_URL` — used to build the password-reset link (e.g.
   `http://localhost:3000` locally, your real domain in production).
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` —
+  credentials and the exact callback URL registered in Google Cloud Console.
+  Keep the client secret only in the backend environment.
 
 Run it:
 
@@ -57,31 +64,30 @@ Visit `http://localhost:3000/signup.html`.
 ## Deploy on Vercel
 
 1. Set the Vercel project Root Directory to `auth-system` if deploying this
-  repository as-is.
-2. Create a Turso database and add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`
-  to the Vercel project environment variables.
-3. Create and connect a **private Vercel Blob store** from the project's Storage
-  tab. Vercel supplies the Blob store ID and authentication to the deployment.
-4. Add `JWT_SECRET`, `APP_BASE_URL`, `SMTP_*`, and `TWILIO_*`. Set
-  `APP_BASE_URL` to the deployed Vercel origin and `NODE_ENV=production`.
-5. Deploy. The Vercel function serves the frontend and API; check `/health`
-  and open `/signup.html` after deployment.
-
-Vercel's filesystem is ephemeral, so the app requires Turso there. Existing
-local SQLite data is not migrated automatically.
-
-Gallery uploads use private Vercel Blob storage on Vercel, served through the
-authenticated API. Local and Render deployments continue to use disk storage.
+  repository as-is. The `public` folder is the static output.
+2. The Vercel `/api/*` rewrite proxies requests to the existing Render host
+  `https://rohith-solutions.onrender.com`. Update that destination in
+  `vercel.json` if the Render service URL changes.
+3. Set `APP_BASE_URL` on Render to the deployed Vercel origin. Set
+  `GOOGLE_CALLBACK_URL` to
+  `<Vercel-origin>/api/auth/google/callback`; register that exact URL in
+  Google Cloud Console. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to
+  Render's environment, not the frontend.
+4. Deploy the Vercel static frontend and Render backend. The browser uses
+  same-origin `/api` URLs through the Vercel rewrite, so session cookies remain
+  first-party.
 
 ## Deploy on Render
 
 1. In Render, create a Blueprint using this repository and the root
   `render.yaml`. The blueprint points the service at the `auth-system`
   application directory and provisions a persistent disk at `/var/data`.
-2. During setup, provide the requested SMTP and Twilio environment variables.
-  Render generates `JWT_SECRET`; the service uses Render's assigned URL for
-  reset links and same-origin requests.
-3. Deploy and check `/health`. Open `/signup.html` on the Render service URL.
+2. During setup, provide the requested SMTP, Twilio, and Google OAuth
+  environment variables. Set `APP_BASE_URL` to the Vercel frontend origin and
+  `GOOGLE_CALLBACK_URL` to its `/api/auth/google/callback` path. Render
+  generates `JWT_SECRET`.
+3. Deploy and check `/health`. The frontend should be opened on Vercel; direct
+  Render page access is not needed for normal use.
 
 The Render blueprint uses a paid Starter web service because persistent disks
 are not available on free web services. It stores SQLite at
@@ -113,7 +119,9 @@ The schema for `gallery_folders` and `gallery_files` is created idempotently
 when the app initializes its database; no manual SQL migration is required.
 For local testing, set `FILE_STORAGE_PATH=./data/gallery` in `.env`, run
 `npm install`, then `npm start` and sign in at `http://localhost:3000/login.html`.
-Run `npm test` for the automated auth and Gallery integration tests.
+Register `http://localhost:3000/api/auth/google/callback` as a Google
+authorized redirect URI for local Google testing. Run `npm test` for the
+automated auth and Gallery integration tests.
 
 Never commit `.env` or put production secrets in `.env.example`.
 

@@ -38,6 +38,7 @@ async function initDb() {
           email TEXT NOT NULL UNIQUE,
           mobile TEXT NOT NULL,
           password_hash TEXT NOT NULL,
+          profile_picture_url TEXT,
           is_email_verified INTEGER NOT NULL DEFAULT 0,
           is_mobile_verified INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -49,6 +50,7 @@ async function initDb() {
           email TEXT NOT NULL UNIQUE,
           mobile TEXT NOT NULL,
           password_hash TEXT NOT NULL,
+          profile_picture_url TEXT,
           email_verified INTEGER NOT NULL DEFAULT 0,
           expires_at TEXT NOT NULL,
           created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -110,9 +112,12 @@ async function initDb() {
       )
       .then(async () => {
         for (const [table, column, definition] of [
-          ['users','google_id', 'TEXT'],
+          ['users', 'google_id', 'TEXT'],
+          ['users', 'profile_picture_url', 'TEXT'],
           ['users', 'is_mobile_verified', 'INTEGER NOT NULL DEFAULT 0'],
           ['pending_signups', 'email_verified', 'INTEGER NOT NULL DEFAULT 0'],
+          ['pending_signups', 'google_id', 'TEXT'],
+          ['pending_signups', 'profile_picture_url', 'TEXT'],
           ['gallery_folders', 'is_favorite', 'INTEGER NOT NULL DEFAULT 0'],
           ['gallery_files', 'is_favorite', 'INTEGER NOT NULL DEFAULT 0'],
         ]) {

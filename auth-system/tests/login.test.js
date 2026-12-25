@@ -43,6 +43,29 @@ test('login accepts email or username without an OTP and rejects invalid credent
     assert.equal(response.status, 200);
     assert.equal(body.success, true);
     assert.match(response.headers.get('set-cookie') || '', /auth_token=.*HttpOnly/i);
+    if (identifier.includes('@')) {
+      const sessionCookie = response.headers.get('set-cookie').match(/auth_token=([^;]+)/)[1];
+      const profileResponse = await fetch(`${origin}/api/me`, {
+        headers: { Cookie: `auth_token=${sessionCookie}` },
+      });
+      assert.equal((await profileResponse.json()).authMethod, 'email');
+
+      const csrfResponse = await fetch(`${origin}/api/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Cookie: `auth_token=${sessionCookie}`,
+          Origin: 'https://attacker.example',
+        },
+      });
+      assert.equal(csrfResponse.status, 403);
+
+      const logoutResponse = await fetch(`${origin}/api/auth/logout`, {
+        method: 'POST',
+        headers: { Cookie: `auth_token=${sessionCookie}` },
+      });
+      assert.equal(logoutResponse.status, 200);
+      assert.match(logoutResponse.headers.get('set-cookie') || '', /auth_token=;/i);
+    }
   }
 
   const invalid = await fetch(`${origin}/api/auth/login/start`, {

@@ -6,7 +6,7 @@ async function loadDashboard() {
       return;
     }
 
-    const { user } = await response.json();
+    const { user, authMethod } = await response.json();
     if (!user) {
       window.location.replace('/login.html');
       return;
@@ -14,6 +14,17 @@ async function loadDashboard() {
 
     document.getElementById('headerUsername').textContent = user.username;
     document.getElementById('welcomeUsername').textContent = user.username;
+    document.getElementById('accountUsername').textContent = user.username;
+    document.getElementById('accountEmail').textContent = user.email;
+    document.getElementById('authMethod').textContent =
+      authMethod === 'google' ? 'Google' : 'Email and password';
+    const profilePicture = document.getElementById('profilePicture');
+    profilePicture.alt = `${user.username} profile picture`;
+    profilePicture.onerror = () => {
+      profilePicture.onerror = null;
+      profilePicture.src = '/photo.jpeg';
+    };
+    if (user.profile_picture_url) profilePicture.src = user.profile_picture_url;
     document.body.classList.remove('auth-pending');
   } catch {
     window.location.replace('/login.html');
