@@ -42,23 +42,17 @@ async function sendEmail({ to, subject, html, text }) {
 
 async function sendOtpEmail(to, code, purpose, expiresInMinutes) {
   const isSignup = purpose === 'signup';
-  const purposeLabel = isSignup ? 'Email verification OTP' : 'Rohith Solutions login code';
+  const purposeLabel = isSignup ? 'Your Rohith Solutions Signup OTP' : 'Rohith Solutions login code';
 
   const text = isSignup
     ? [
         'Hello,',
         '',
-        'Thank you for registering with Rohith Solutions.',
-        '',
-        'Your email verification OTP is:',
+        'Your One Time Password (OTP) for Rohith Solutions is:',
         '',
         `[${code}]`,
         '',
-        'Please enter this OTP on the Rohith Solutions website to verify your email address.',
-        '',
-        `This OTP is valid for a limited time. It expires in ${expiresInMinutes} minutes.`,
-        '',
-        'Please do not share this OTP with anyone.',
+        `This OTP expires in ${expiresInMinutes} minutes. Please do not share it with anyone.`,
         '',
         'Regards,',
         'Rohith Solutions',
@@ -69,14 +63,12 @@ async function sendOtpEmail(to, code, purpose, expiresInMinutes) {
     ? `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 24px auto; color: #1f2937; line-height: 1.6;">
         <p>Hello,</p>
-        <p>Thank you for registering with Rohith Solutions.</p>
-        <p>Your email verification OTP is:</p>
+        <h2>${purposeLabel}</h2>
+        <p>Your One Time Password (OTP) for Rohith Solutions is:</p>
         <div style="margin: 18px 0; padding: 16px 20px; border: 1px solid #dbe3ef; border-radius: 10px; background: #f8fafc; text-align: center;">
           <span style="display: inline-block; font-size: 30px; font-weight: 700; letter-spacing: 6px; color: #111827;">[${code}]</span>
         </div>
-        <p>Please enter this OTP on the Rohith Solutions website to verify your email address.</p>
-        <p>This OTP is valid for a limited time. It expires in <strong>${expiresInMinutes} minutes</strong>.</p>
-        <p style="color: #4b5563;">Please do not share this OTP with anyone.</p>
+        <p>This OTP expires in <strong>${expiresInMinutes} minutes</strong>. Please do not share it with anyone.</p>
         <p style="margin-top: 24px;">Regards,<br>Rohith Solutions</p>
       </div>
     `
@@ -92,7 +84,7 @@ async function sendOtpEmail(to, code, purpose, expiresInMinutes) {
 
   await sendEmail({
     to,
-    subject: isSignup ? 'Verify your email address' : `${purposeLabel} — ${code}`,
+    subject: purposeLabel,
     text,
     html,
   });

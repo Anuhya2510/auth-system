@@ -10,6 +10,7 @@ const { signToken } = require('../utils/jwt');
 const {
   handleValidation,
   signupRules,
+  signupEmailChangeRules,
   loginRules,
   otpRules,
   otpVerifyRules,
@@ -133,11 +134,82 @@ router.post('/signup/start', signupLimiter, signupRules, handleValidation, async
       success: true,
       message: 'Verification code sent to your email.',
       expiresInMinutes: result.expiresInMinutes,
+      email: normalizedEmail,
     });
   } catch (err) {
     next(err);
   }
 });
+
+router.post(
+  '/signup/change-email',
+  otpRequestLimiter,
+  signupEmailChangeRules,
+  handleValidation,
+  async (req, res, next) => {
+    try {
+      const { currentEmail, newEmail } = req.body;
+
+      if (currentEmail === newEmail) {
+        return res.status(400).json({
+          success: false,
+          message: 'Enter a different email address.',
+        });
+      }
+
+      const pending = await PendingSignup.findByEmail(currentEmail);
+      if (!pending) {
+        return res.status(400).json({
+          success: false,
+          message: 'No pending signup found. Please start signup again.',
+        });
+      }
+
+      if (await User.emailExists(newEmail)) {
+        return res.status(409).json({
+          success: false,
+          message: 'Email is already registered.',
+        });
+      }
+
+      if (await PendingSignup.findByEmail(newEmail)) {
+        return res.status(409).json({
+          success: false,
+          message: 'Another signup is already pending for this email.',
+        });
+      }
+
+      const result = await otpCooldownGuard(res, () => issueOtp(newEmail, 'signup'));
+      if (!result) return;
+      if (!(await sendOtpOrRespond(res, newEmail, 'signup', result))) return;
+
+      let updated;
+      try {
+        updated = await PendingSignup.updateEmail(currentEmail, newEmail);
+      } catch (err) {
+        await invalidateOtp(result.otpId);
+        throw err;
+      }
+
+      if (!updated) {
+        await invalidateOtp(result.otpId);
+        return res.status(409).json({
+          success: false,
+          message: 'Signup details changed. Please start signup again.',
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: 'A new verification code was sent to your updated email.',
+        expiresInMinutes: result.expiresInMinutes,
+        email: newEmail,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // Step 2: verify email OTP and create the account immediately.
 router.post(
@@ -189,7 +261,19 @@ router.post(
       await User.markEmailVerified(user.id);
       await PendingSignup.deleteByEmail(normalizedEmail);
 
-      return res.json({ success: true, message: 'Email verified. Account created successfully.' });
+      const token = signToken({ userId: user.id, email: user.email });
+      return res
+        .cookie('auth_token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+        })
+        .json({
+          success: true,
+          message: 'Email verified. Account created successfully.',
+          user: { id: user.id, username: user.username, email: user.email },
+        });
     } catch (err) {
       next(err);
     }

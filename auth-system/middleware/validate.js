@@ -48,6 +48,11 @@ const signupRules = [
   }),
 ];
 
+const signupEmailChangeRules = [
+  body('currentEmail').trim().isEmail().withMessage('Enter a valid current email address').normalizeEmail(),
+  body('newEmail').trim().isEmail().withMessage('Enter a valid new email address').normalizeEmail(),
+];
+
 const loginRules = [
   body('identifier').trim().notEmpty().withMessage('Email or username is required'),
   body('password').notEmpty().withMessage('Password is required'),
@@ -81,6 +86,7 @@ const resetPasswordRules = [
 module.exports = {
   handleValidation,
   signupRules,
+  signupEmailChangeRules,
   loginRules,
   otpRules,
   otpVerifyRules,

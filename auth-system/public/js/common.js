@@ -15,12 +15,13 @@ function initPasswordToggles() {
 
 // Returns { score: 0-4, label, color } for a password.
 function scorePassword(password) {
-  let score = 0;
-
-  if (password.length >= 8) score++;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
-  if (/\d/.test(password)) score++;
-  if (/[^A-Za-z0-9]/.test(password)) score++;
+  const criteria = {
+    length: password.length >= 8,
+    case: /[a-z]/.test(password) && /[A-Z]/.test(password),
+    number: /\d/.test(password),
+    symbol: /[^A-Za-z0-9]/.test(password),
+  };
+  const score = Object.values(criteria).filter(Boolean).length;
 
   const levels = [
     { label: 'Enter a password', color: '#e2e4ea' },
@@ -30,22 +31,42 @@ function scorePassword(password) {
     { label: 'Strong', color: '#16a34a' },
   ];
 
-  return { score, ...levels[score] };
+  return { score, criteria, ...levels[score] };
 }
 
-function initPasswordStrengthMeter(inputId, fillId, labelId) {
+function initPasswordStrengthMeter(inputId, meterId, labelId, rulesId) {
   const input = document.getElementById(inputId);
-  const fill = document.getElementById(fillId);
+  const indicator = document.getElementById(meterId);
   const label = document.getElementById(labelId);
+  const segments = indicator ? indicator.querySelectorAll('.auth-strength-segment') : [];
+  const fill = segments.length ? null : indicator;
+  const rules = document.getElementById(rulesId);
 
-  if (!input || !fill || !label) return;
+  if (!input || !indicator || !label || (!segments.length && !fill)) return;
 
   input.addEventListener('input', () => {
-    const { score, label: text, color } = scorePassword(input.value);
+    const { score, label: text, color, criteria } = scorePassword(input.value);
 
-    fill.style.width = `${(score / 4) * 100}%`;
-    fill.style.background = color;
-    label.textContent = input.value ? text : 'Enter a password';
+    if (segments.length) {
+      segments.forEach((segment, index) => {
+        segment.style.background = index < score ? color : '';
+      });
+    } else {
+      fill.style.width = `${(score / 4) * 100}%`;
+      fill.style.background = color;
+    }
+
+    if (rules) {
+      rules.querySelectorAll('[data-password-rule]').forEach((rule) => {
+        rule.classList.toggle('is-met', criteria[rule.dataset.passwordRule]);
+      });
+    }
+
+    if (indicator.getAttribute('role') === 'meter') {
+      indicator.setAttribute('aria-valuenow', String(score));
+      indicator.setAttribute('aria-valuetext', text);
+    }
+    label.textContent = text;
   });
 }
 

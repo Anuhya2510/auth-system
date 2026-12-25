@@ -32,6 +32,20 @@ const PendingSignup = {
     return record;
   },
 
+  async updateEmail(currentEmail, newEmail) {
+    const expiresAt = new Date(
+      Date.now() + PENDING_SIGNUP_TTL_MINUTES * 60 * 1000
+    ).toISOString();
+
+    const result = await db.execute({
+      sql: `UPDATE pending_signups
+        SET email = ?, email_verified = 0, expires_at = ?
+        WHERE email = ?`,
+      args: [newEmail.toLowerCase(), expiresAt, currentEmail.toLowerCase()],
+    });
+    return result.rowsAffected > 0;
+  },
+
   async markEmailVerified(email) {
     await db.execute({ sql: 'UPDATE pending_signups SET email_verified = 1 WHERE email = ?', args: [email.toLowerCase()] });
   },

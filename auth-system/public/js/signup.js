@@ -1,10 +1,23 @@
-initPasswordStrengthMeter('password', 'strengthFill', 'strengthLabel');
-
 const signupForm = document.getElementById('signupForm');
-const otpForm = document.getElementById('otpForm');
 const signupMsg = document.getElementById('signupMsg');
-const otpMsg = document.getElementById('otpMsg');
-const subtitle = document.getElementById('subtitle');
+const passwordInput = document.getElementById('password');
+const confirmPasswordInput = document.getElementById('confirmPassword');
+const passwordMsg = document.getElementById('passwordMsg');
+const confirmPasswordMsg = document.getElementById('confirmPasswordMsg');
+
+function clearMsg(element) {
+  element.textContent = '';
+  element.className = 'msg';
+}
+
+function clearPasswordMsgs() {
+  passwordMsg.textContent = '';
+  passwordMsg.className = 'msg';
+  clearMsg(confirmPasswordMsg);
+}
+
+passwordInput.addEventListener('input', clearPasswordMsgs);
+confirmPasswordInput.addEventListener('input', () => clearMsg(confirmPasswordMsg));
 
 function setLoading(button, loading, loadingLabel) {
   const label = button.querySelector('.button-label');
@@ -22,27 +35,6 @@ function setLoading(button, loading, loadingLabel) {
   }
 }
 
-let pendingEmail = null;
-
-const otpTimer = createOtpTimer({
-  timerEl: document.getElementById('otpTimer'),
-  resendBtn: document.getElementById('resendOtpBtn'),
-  seconds: 60,
-  onResend: async () => {
-    const { data } = await postJson('/api/auth/signup/resend-otp', {
-      email: pendingEmail,
-      purpose: 'signup',
-    });
-    if (data.success) {
-      showMsg(otpMsg, data.message, 'success');
-      otpTimer.start();
-    } else {
-      showMsg(otpMsg, data.message, 'error');
-      if (data.retryAfter) otpTimer.start(data.retryAfter);
-    }
-  },
-});
-
 signupForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const submitBtn = document.getElementById('signupSubmit');
@@ -51,7 +43,6 @@ signupForm.addEventListener('submit', async (e) => {
   const payload = {
     username: document.getElementById('username').value.trim(),
     email: document.getElementById('email').value.trim(),
-    mobile: document.getElementById('mobile').value.trim(),
     password: document.getElementById('password').value,
     confirmPassword: document.getElementById('confirmPassword').value,
   };
@@ -64,41 +55,37 @@ signupForm.addEventListener('submit', async (e) => {
   }
 
   if (!data.success) {
-    showMsg(signupMsg, data.message, 'error');
+    const errors = Array.isArray(data.errors) ? data.errors : [];
+    const passwordError = errors.find((error) =>
+      error.field === 'password'
+    );
+    const confirmPasswordError = errors.find((error) => error.field === 'confirmPassword');
+    const otherError = errors.find((error) =>
+      !['password', 'confirmPassword'].includes(error.field)
+    );
+
+    if (passwordError) {
+      showMsg(passwordMsg, passwordError.message, 'error');
+    } else {
+      clearMsg(passwordMsg);
+    }
+
+    if (confirmPasswordError) {
+      showMsg(confirmPasswordMsg, confirmPasswordError.message, 'error');
+    } else {
+      clearMsg(confirmPasswordMsg);
+    }
+
+    if (otherError) {
+      showMsg(signupMsg, otherError.message, 'error');
+    } else if (errors.length) {
+      clearMsg(signupMsg);
+    } else {
+      showMsg(signupMsg, data.message, 'error');
+    }
     return;
   }
 
-  pendingEmail = payload.email;
-  signupForm.classList.add('hidden');
-  otpForm.classList.remove('hidden');
-  document.getElementById('signupHeading').textContent = 'Verify your email';
-  document.getElementById('signupStep').textContent = 'One last step';
-  subtitle.textContent = `We sent a code to ${pendingEmail}`;
-  otpTimer.start();
-});
-
-otpForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const submitBtn = document.getElementById('otpSubmit');
-  setLoading(submitBtn, true, 'Verifying…');
-
-  const code = document.getElementById('otpCode').value.trim();
-  let data;
-  try {
-    ({ data } = await postJson('/api/auth/signup/verify-otp', {
-      email: pendingEmail,
-      purpose: 'signup',
-      code,
-    }));
-  } finally {
-    setLoading(submitBtn, false);
-  }
-
-  if (!data.success) {
-    showMsg(otpMsg, data.message, 'error');
-    return;
-  }
-
-  showMsg(otpMsg, `${data.message} Redirecting to login…`, 'success');
-  setTimeout(() => (window.location.href = '/login.html'), 1500);
+  sessionStorage.setItem('pendingSignupEmail', data.email || payload.email);
+  window.location.href = '/verify-email.html';
 });

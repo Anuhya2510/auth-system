@@ -5,9 +5,8 @@ Node.js + Express backend, SQLite database, and plain HTML/CSS/JS frontend.
 
 ## Features
 
-- **Signup**: username, email OTP verification, SMS mobile verification via
-  Twilio Verify, strong password + confirm, live password-strength meter,
-  show/hide password, resend codes.
+- **Signup**: username, email OTP verification, strong password + confirmation,
+  show/hide password, resend codes, and email editing during verification.
 - **Login**: email-or-username + password, forgot password link. OTP
   verification is required when creating an account.
 - **Forgot password**: email → reset link → secure, expiring, single-use
@@ -122,10 +121,12 @@ Never commit `.env` or put production secrets in `.env.example`.
 
 **Signup**: `POST /api/auth/signup/start` validates input, checks for
 existing username/email, hashes the password, stores the signup as
-*pending* (not yet a real user), and emails a 6-digit OTP. After
-`POST /api/auth/signup/verify-otp` verifies the email, Twilio Verify sends
-an SMS code. `POST /api/auth/signup/verify-mobile-otp` creates the user only
-after the phone number is approved. Abandoned signups expire after 30 minutes.
+*pending* (not yet a real user), and emails a 6-digit OTP. The browser opens
+`verify-email.html` to enter the code. A pending email can be changed through
+`POST /api/auth/signup/change-email`, which sends a new code. Then
+`POST /api/auth/signup/verify-otp` verifies the email, creates the user, and
+starts a session before redirecting to the dashboard. Abandoned signups expire
+after 30 minutes.
 
 **Login**: `POST /api/auth/login/start` checks credentials (returning a
 generic "Invalid credentials" either way) and, on success, sets an httpOnly
@@ -149,7 +150,7 @@ auth-system/
 ├── middleware/                # rate limiting, validation, requireAuth
 ├── routes/auth.js             # all auth endpoints
 ├── utils/                     # otp.js, resetToken.js, email.js, sms.js, jwt.js
-└── public/                    # signup/login/forgot/reset HTML + JS + CSS
+└── public/                    # signup/verify-email/login/forgot/reset HTML + JS + CSS
 ```
 
 ## Notes / production hardening ideas

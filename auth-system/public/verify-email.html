@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1730">
+  <title>Verify email | Rohith Solutions</title>
+  <link rel="stylesheet" href="/css/auth.css?v=5">
+</head>
+<body class="auth-page">
+  <main class="auth-layout auth-layout-signup">
+    <aside class="auth-brand-panel" aria-label="Rohith Solutions">
+      <a class="auth-brand" href="/" aria-label="Rohith Solutions home">
+        <span class="auth-brand-mark" aria-hidden="true">R</span>
+        <span>Rohith <strong>Solutions</strong></span>
+      </a>
+      <div class="auth-brand-copy">
+        <span class="auth-eyebrow">One last step</span>
+        <h2>Verify your email.<br><span>Enter your workspace.</span></h2>
+        <p>Confirm your email address to finish creating your secure workspace.</p>
+      </div>
+      <div class="auth-brand-orb auth-brand-orb-one" aria-hidden="true"></div>
+      <div class="auth-brand-orb auth-brand-orb-two" aria-hidden="true"></div>
+      <div class="auth-brand-footer">Your workspace, ready when you are</div>
+    </aside>
+
+    <section class="auth-content auth-content-signup" aria-labelledby="verifyHeading">
+      <div class="auth-form-wrap">
+        <a class="auth-mobile-brand" href="/">
+          <span class="auth-brand-mark" aria-hidden="true">R</span> Rohith Solutions
+        </a>
+
+        <div class="auth-heading">
+          <span class="auth-eyebrow">Verify your email</span>
+          <h1 id="verifyHeading">Check your inbox</h1>
+          <p>Enter the verification code sent to your email address.</p>
+        </div>
+
+        <div class="msg" id="verifyContextMsg" role="alert" aria-live="polite"></div>
+
+        <div id="verificationFlow">
+          <div class="auth-otp-email-row">
+            <span>Code sent to <strong id="otpEmailAddress"></strong></span>
+            <button type="button" class="auth-otp-action" id="editOtpEmailBtn">Edit email</button>
+          </div>
+
+          <div class="auth-field hidden" id="otpEmailEdit">
+            <label for="otpEmailInput">Email address</label>
+            <input type="email" id="otpEmailInput" autocomplete="email" required>
+            <div class="auth-email-edit-actions">
+              <button type="button" class="auth-otp-action" id="updateOtpEmailBtn">Resend code</button>
+              <button type="button" class="auth-otp-action auth-otp-action-secondary" id="cancelOtpEmailEditBtn">Cancel</button>
+            </div>
+            <div class="msg" id="otpEmailEditMsg" role="status" aria-live="polite"></div>
+          </div>
+
+          <form id="otpForm" class="auth-form auth-otp-form">
+            <div class="auth-field">
+
+              
+              <label for="otpCode">Email verification code</label>
+              <input type="text" id="otpCode" name="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required>
+            </div>
+            <div class="auth-otp-row">
+              <span id="otpTimer" aria-live="polite"></span>
+              <button type="button" class="auth-otp-action" id="resendOtpBtn" disabled>Resend code</button>
+            </div>
+            <button type="submit" class="auth-submit" id="otpSubmit">
+              <span class="button-spinner" aria-hidden="true"></span>
+              <span class="button-label">Verify email</span>
+            </button>
+            <div class="msg" id="otpMsg" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/verify-email.js?v=2"></script>
+</body>
+</html>
