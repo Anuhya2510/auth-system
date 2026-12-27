@@ -271,3 +271,21 @@ test('Google cancellation redirects with a readable message and clears OAuth sta
   );
   assert.match(response.headers.get('set-cookie'), /google_oauth_state=;/);
 });
+
+test('Google callback URL falls back to the configured application origin', () => {
+  const previousCallbackUrl = process.env.GOOGLE_CALLBACK_URL;
+  delete process.env.GOOGLE_CALLBACK_URL;
+  try {
+    const authorizationUrl = new URL(googleOAuth.createAuthorizationUrl({
+      state: 'fallback-state',
+      nonce: 'fallback-nonce',
+      codeChallenge: 'fallback-challenge',
+    }));
+    assert.equal(
+      authorizationUrl.searchParams.get('redirect_uri'),
+      'https://frontend.example.test/api/auth/google/callback'
+    );
+  } finally {
+    process.env.GOOGLE_CALLBACK_URL = previousCallbackUrl;
+  }
+});

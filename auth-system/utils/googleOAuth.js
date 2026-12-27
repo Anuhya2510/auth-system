@@ -2,7 +2,26 @@ const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 
 function getGoogleConfig() {
-  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret, GOOGLE_CALLBACK_URL: callbackUrl } = process.env;
+  const {
+    GOOGLE_CLIENT_ID: clientId,
+    GOOGLE_CLIENT_SECRET: clientSecret,
+    GOOGLE_CALLBACK_URL,
+    APP_BASE_URL,
+    RENDER_EXTERNAL_URL,
+  } = process.env;
+  const appBaseUrl = GOOGLE_CALLBACK_URL
+    ? null
+    : (APP_BASE_URL || RENDER_EXTERNAL_URL);
+  let callbackUrl = GOOGLE_CALLBACK_URL;
+
+  if (!callbackUrl && appBaseUrl) {
+    try {
+      callbackUrl = new URL('/api/auth/google/callback', appBaseUrl).toString();
+    } catch {
+      callbackUrl = null;
+    }
+  }
+
   if (!clientId || !clientSecret || !callbackUrl) {
     const error = new Error('Google OAuth is not configured.');
     error.code = 'GOOGLE_OAUTH_NOT_CONFIGURED';
