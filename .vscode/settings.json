@@ -1,0 +1,18 @@
+{
+    "terminal.integrated.profiles.windows": {
+        "Windows PowerShell": {
+            "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "args": [
+                "-NoLogo"
+            ]
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "Windows PowerShell",
+    "python-envs.pythonProjects": [
+        {
+            "path": "auth-system",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ]
+}
