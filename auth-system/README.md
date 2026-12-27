@@ -86,6 +86,9 @@ Visit `http://localhost:3000/signup.html`.
   environment variables. Set `APP_BASE_URL` to the Vercel frontend origin and
   `GOOGLE_CALLBACK_URL` to its `/api/auth/google/callback` path. Render
   generates `JWT_SECRET`.
+  The local `.env` file is not deployed; production OTP delivery requires
+  valid `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS`
+  values in the Render service environment.
 3. Deploy and check `/health`. The frontend should be opened on Vercel; direct
   Render page access is not needed for normal use.
 

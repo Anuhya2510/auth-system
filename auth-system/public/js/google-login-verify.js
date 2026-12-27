@@ -32,6 +32,7 @@ const googleLoginTimer = createOtpTimer({
     } else {
       showMsg(googleLoginMsg, data.message, 'error');
       if (status === 429) googleLoginTimer.start(data.retryAfter);
+      else googleLoginTimer.start(0);
     }
   },
 });
@@ -46,16 +47,25 @@ async function initializeGoogleLoginVerification() {
   googleLoginEmail.textContent = context.email;
 
   const { data, status } = await postJson('/api/auth/google/login/start');
+  if (status === 401) {
+    showMsg(googleLoginContextMsg, data.message, 'error');
+    return;
+  }
+
+  googleLoginOtpForm.classList.remove('hidden');
   if (data.success) {
-    googleLoginOtpForm.classList.remove('hidden');
     showMsg(googleLoginMsg, data.message, 'success');
     googleLoginTimer.start();
   } else if (status === 429) {
-    googleLoginOtpForm.classList.remove('hidden');
     showMsg(googleLoginMsg, data.message, 'error');
     googleLoginTimer.start(data.retryAfter);
   } else {
-    showMsg(googleLoginContextMsg, data.message, 'error');
+    showMsg(
+      googleLoginMsg,
+      `${data.message} If no code arrives, use Resend code. If delivery keeps failing, the site administrator needs to check email settings.`,
+      'error'
+    );
+    googleLoginTimer.start(0);
   }
 }
 

@@ -14,8 +14,14 @@ process.env.SMTP_USER = 'test@example.com';
 process.env.SMTP_PASS = 'test-password';
 
 const sentMessages = [];
+let failEmailDelivery = false;
 nodemailer.createTransport = () => ({
   sendMail: async (message) => {
+    if (failEmailDelivery) {
+      const error = new Error('test email delivery failure');
+      error.code = 'TEST_EMAIL_DELIVERY_FAILED';
+      throw error;
+    }
     sentMessages.push(message);
     return { messageId: 'google-signup-test' };
   },
@@ -156,6 +162,52 @@ test('Google sign-ins require email OTP verification before creating a session',
     headers: { Cookie: `auth_token=${sessionCookie}` },
   });
   assert.equal((await profileResponse.json()).authMethod, 'google');
+});
+
+test('Google login OTP can be retried after email delivery fails', async (t) => {
+  sentMessages.length = 0;
+  const email = 'google-login-retry-test@example.com';
+  const user = await User.createGoogleUser({
+    username: 'google_login_retry_test_user',
+    email,
+    googleId: 'google-login-retry-test-id',
+    passwordHash: await bcrypt.hash('test-only-password', 4),
+  });
+
+  const server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const token = signToken({
+    purpose: 'google_login',
+    userId: user.id,
+    email,
+  }, '10m');
+  const post = () => fetch(`${origin}/api/auth/google/login/start`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: `google_login_token=${token}`,
+    },
+    body: JSON.stringify({}),
+  });
+
+  t.after(async () => {
+    failEmailDelivery = false;
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  });
+
+  failEmailDelivery = true;
+  const failedDelivery = await post();
+  assert.equal(failedDelivery.status, 503);
+  assert.equal((await failedDelivery.json()).success, false);
+
+  failEmailDelivery = false;
+  const retry = await post();
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).success, true);
+  assert.equal(sentMessages.length, 1);
 });
 
 test('regular email signup still verifies OTP before creating an email session', async (t) => {
